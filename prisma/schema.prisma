@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model categorias {
+  categoria_id   String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombre         String    @unique @db.VarChar(100)
+  descripcion    String?
+  fecha_creacion DateTime? @default(now()) @db.Timestamp(6)
+  libros         libros[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model estados {
+  estado_id   String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombre      String      @db.VarChar(50)
+  descripcion String?     @db.VarChar(200)
+  tipo        String      @db.VarChar(30)
+  libros      libros[]
+  prestamos   prestamos[]
+  usuarios    usuarios[]
+
+  @@unique([nombre, tipo])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model libros {
+  libro_id        String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  isbn            String?     @unique @db.VarChar(20)
+  titulo          String      @db.VarChar(255)
+  autor           String      @db.VarChar(255)
+  editorial       String?     @db.VarChar(100)
+  a_o_publicacion Int?        @map("año_publicacion")
+  precio          Decimal?    @db.Decimal(10, 2)
+  stock           Int?        @default(0)
+  categoria_id    String      @db.Uuid
+  estado_id       String      @db.Uuid
+  fecha_ingreso   DateTime?   @default(dbgenerated("CURRENT_DATE")) @db.Date
+  fecha_creacion  DateTime?   @default(now()) @db.Timestamp(6)
+  categorias      categorias  @relation(fields: [categoria_id], references: [categoria_id], onDelete: NoAction, onUpdate: NoAction)
+  estados         estados     @relation(fields: [estado_id], references: [estado_id], onDelete: NoAction, onUpdate: NoAction)
+  prestamos       prestamos[]
+
+  @@index([autor], map: "idx_libros_autor")
+  @@index([categoria_id], map: "idx_libros_categoria")
+  @@index([estado_id], map: "idx_libros_estado")
+  @@index([titulo], map: "idx_libros_titulo")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model prestamos {
+  prestamo_id               String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  libro_id                  String    @db.Uuid
+  usuario_id                String    @db.Uuid
+  fecha_prestamo            DateTime? @default(dbgenerated("CURRENT_DATE")) @db.Date
+  fecha_devolucion_prevista DateTime? @db.Date
+  fecha_devolucion_real     DateTime? @db.Date
+  estado_id                 String    @db.Uuid
+  observaciones             String?
+  fecha_creacion            DateTime? @default(now()) @db.Timestamp(6)
+  estados                   estados   @relation(fields: [estado_id], references: [estado_id], onDelete: NoAction, onUpdate: NoAction)
+  libros                    libros    @relation(fields: [libro_id], references: [libro_id], onDelete: NoAction, onUpdate: NoAction)
+  usuarios                  usuarios  @relation(fields: [usuario_id], references: [usuario_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([estado_id], map: "idx_prestamos_estado")
+  @@index([libro_id], map: "idx_prestamos_libro")
+  @@index([usuario_id], map: "idx_prestamos_usuario")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model usuarios {
+  usuario_id     String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nombre         String      @db.VarChar(100)
+  apellido       String      @db.VarChar(100)
+  email          String      @unique @db.VarChar(255)
+  telefono       String?     @db.VarChar(20)
+  direccion      String?
+  estado_id      String      @db.Uuid
+  fecha_registro DateTime?   @default(dbgenerated("CURRENT_DATE")) @db.Date
+  fecha_creacion DateTime?   @default(now()) @db.Timestamp(6)
+  prestamos      prestamos[]
+  estados        estados     @relation(fields: [estado_id], references: [estado_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([email], map: "idx_usuarios_email")
+  @@index([estado_id], map: "idx_usuarios_estado")
+}
